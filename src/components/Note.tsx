@@ -256,18 +256,15 @@ function NoteView({note, profile, backlinks}: {
             onClose={() => setShowShareModal(false)}
         />
 
-        {!showVersionTree && (
         <button
             className="mt-4 px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-600 transition-colors"
-            onClick={() => setShowVersionTree(true)}
+            onClick={() => setShowVersionTree(!showVersionTree)}
         >
-            Mostra storico versioni
+            {showVersionTree ? 'Nascondi storia' : 'Mostra storia'}
         </button>
-        )}
-        {showVersionTree && 
-            /* Storico versioni della nota */
+        {showVersionTree &&
             <div className="mt-4">
-                <NoteVersionTree note_version_id={note.note_version_id.toString()} />
+                <NoteVersionTree note_id={note._id.toString()} />
             </div>
         }
         <TestList tests={note.tests} />

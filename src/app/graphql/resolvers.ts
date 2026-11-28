@@ -6,6 +6,7 @@ import notes from './resolvers/notes'
 import note from './resolvers/note'
 import noteBacklinks from './resolvers/noteBacklinks'
 import { noteVersion, parentVersions } from './resolvers/noteVersion'
+import noteHistory from './resolvers/noteHistory'
 import tests from './resolvers/tests'
 import test from './resolvers/test'
 import submission from './resolvers/submission'
@@ -63,6 +64,7 @@ export const resolvers: any = {
     noteBacklinks,
     noteVersion,
     parentVersions,
+    noteHistory,
 
     test,
     tests,

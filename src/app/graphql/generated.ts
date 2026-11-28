@@ -295,6 +295,7 @@ export type Note = {
 export type NoteVersion = {
   __typename?: 'NoteVersion';
   _id: Scalars['ObjectId']['output'];
+  author: Maybe<User>;
   author_id: Scalars['ObjectId']['output'];
   created_on: Scalars['Timestamp']['output'];
   message: Maybe<Scalars['String']['output']>;
@@ -321,6 +322,8 @@ export type Query = {
   hello: Scalars['String']['output'];
   note: Maybe<Note>;
   noteBacklinks: Array<Note>;
+  /** Versione corrente e antenati della nota, dalla più recente */
+  noteHistory: Array<NoteVersion>;
   noteVersion: Maybe<NoteVersion>;
   notes: Array<Note>;
   parentVersions: Array<NoteVersion>;
@@ -352,6 +355,11 @@ export type QueryNoteArgs = {
 
 
 export type QueryNoteBacklinksArgs = {
+  _id: Scalars['ObjectId']['input'];
+};
+
+
+export type QueryNoteHistoryArgs = {
   _id: Scalars['ObjectId']['input'];
 };
 
@@ -681,6 +689,7 @@ export type NoteResolvers<ContextType = Context, ParentType extends ResolversPar
 
 export type NoteVersionResolvers<ContextType = Context, ParentType extends ResolversParentTypes['NoteVersion'] = ResolversParentTypes['NoteVersion']> = ResolversObject<{
   _id: Resolver<ResolversTypes['ObjectId'], ParentType, ContextType>;
+  author: Resolver<Maybe<ResolversTypes['User']>, ParentType, ContextType>;
   author_id: Resolver<ResolversTypes['ObjectId'], ParentType, ContextType>;
   created_on: Resolver<ResolversTypes['Timestamp'], ParentType, ContextType>;
   message: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
@@ -709,6 +718,7 @@ export type QueryResolvers<ContextType = Context, ParentType extends ResolversPa
   hello: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   note: Resolver<Maybe<ResolversTypes['Note']>, ParentType, ContextType, RequireFields<QueryNoteArgs, '_id'>>;
   noteBacklinks: Resolver<Array<ResolversTypes['Note']>, ParentType, ContextType, RequireFields<QueryNoteBacklinksArgs, '_id'>>;
+  noteHistory: Resolver<Array<ResolversTypes['NoteVersion']>, ParentType, ContextType, RequireFields<QueryNoteHistoryArgs, '_id'>>;
   noteVersion: Resolver<Maybe<ResolversTypes['NoteVersion']>, ParentType, ContextType, RequireFields<QueryNoteVersionArgs, '_id'>>;
   notes: Resolver<Array<ResolversTypes['Note']>, ParentType, ContextType, QueryNotesArgs>;
   parentVersions: Resolver<Array<ResolversTypes['NoteVersion']>, ParentType, ContextType, RequireFields<QueryParentVersionsArgs, '_id'>>;
