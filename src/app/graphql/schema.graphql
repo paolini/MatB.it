@@ -41,6 +41,14 @@ type Note {
   variant: String
   author_id: ObjectId!
   author: User!
+  """Autore della versione radice: chi ha scritto la nota per primo"""
+  original_author_id: ObjectId
+  original_author: User
+  """Autore della versione corrente: chi ha scritto il contenuto attuale"""
+  version_author_id: ObjectId
+  version_author: User
+  """Nota da cui questa è stata clonata"""
+  cloned_from_note_id: ObjectId
   class_id: ObjectId
   class: Class
   private: Boolean!
@@ -55,6 +63,7 @@ type NoteVersion {
   title: String!
   created_on: Timestamp!
   author_id: ObjectId!
+  original_author_id: ObjectId
   parent_version_id: ObjectId
   second_parent_version_id: ObjectId
   message: String

@@ -124,10 +124,12 @@ La rappresentazione e il rendering delle Note avvengono tramite una struttura da
 ### 6. Git-like Versioning System
 - **Note** acts as a Git-like branch pointing to the latest version (HEAD)
 - **NoteVersion** acts as immutable commits storing the complete history
-- **Denormalized data** in Note (title, delta, variant) for performance optimization
+- **Denormalized data** in Note (title, delta, variant, version_author_id, original_author_id, updated_on) copied from HEAD, so queries never need to read the version
 - **Soft deletion** - deleted notes moved to `deleted_notes` collection
 - **Shared versions** - multiple Notes can reference the same NoteVersion
-- **Contributors tracking** - denormalized list of users who contributed to each Note
+- **Every content change is a commit** - `updateNote` creates a new NoteVersion (parent = current HEAD) when title, delta or variant change; metadata (private, class, hide_title) is stored on the Note only
+- **Cloning** creates a new branch (`cloned_from_note_id`) on the source's version, or on a child version when cloning changes the content ("(copia)" title, rewritten note-refs), keeping the source author
+- **Authorship** - each NoteVersion carries `original_author_id` (author of the root version); notes show "by {original author}, modified by {author of HEAD}"
 - **Version history** - complete audit trail of all changes with authorship
 
 ## Project Structure
@@ -195,12 +197,10 @@ type MongoNote = {
     variant?: string            // Tipo di contenuto dell'ultima versione (HEAD) - denormalizzato da NoteVersion
     author_id: ObjectId         // Chi controlla questo branch (può spostare il tip)
     note_version_id: ObjectId   // Punta alla versione corrente (HEAD)
-    contributors: {             // Lista denormalizzata dei contributori
-        user_id: ObjectId
-        contribution_count: number
-        first_contribution: Date
-        last_contribution: Date
-    }[]
+    version_author_id: ObjectId   // HEAD.author_id - denormalizzato
+    original_author_id: ObjectId  // HEAD.original_author_id - denormalizzato
+    updated_on: Date              // HEAD.created_on - denormalizzato
+    cloned_from_note_id?: ObjectId|null  // Nota da cui è stata clonata
     private: boolean            // Solo l'autore può vederla
     created_on: Date
     description?: string        // Descrizione del branch
@@ -215,6 +215,7 @@ type NoteVersion = {
     delta: QuillDelta           // Contenuto in formato Quill Delta
     variant: string            // Tipo di contenuto (theorem, lemma, proof, remark, exercise, test, default, definition, example, question)
     author_id: ObjectId         // Chi ha creato questa versione
+    original_author_id: ObjectId // Autore della versione radice (ereditato dal parent)
     parent_version_id?: ObjectId          // Primo parent (catena principale)
     second_parent_version_id?: ObjectId   // Secondo parent (per merge)
     created_on: Date

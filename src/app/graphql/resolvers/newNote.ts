@@ -2,7 +2,7 @@ import type { MutationNewNoteArgs } from '../generated'
 import { ObjectId } from 'bson'
 
 import { Context } from '../types'
-import { getNotesCollection, getNoteVersionsCollection, validateContentCreation, getClassesCollection } from '@/lib/models'
+import { getNotesCollection, getClassesCollection, commitNoteVersion } from '@/lib/models'
 
 const newNote = async function (
     _parent: unknown,
@@ -12,7 +12,6 @@ const newNote = async function (
     if (!context.user) throw new Error('Not authenticated')
     
     const collection = getNotesCollection(context.db)
-    const versionsCollection = getNoteVersionsCollection(context.db)
     const now = new Date()
     const title = args.title || ''
     const delta = args.delta || {ops: []}
@@ -31,23 +30,12 @@ const newNote = async function (
         if (!isOwner && !isTeacher) throw new Error('Solo il proprietario o un insegnante possono creare note in questa classe')
     }
     
-    // Prima crea la versione con il contenuto
-    const noteVersion = {
-        title, delta, variant, author_id, 
-        created_on: now,
-    }
-    const versionResult = await versionsCollection.insertOne(noteVersion)
-    
-    // Poi crea la nota che punta alla versione
+    // Prima crea la versione radice con il contenuto, poi la nota che la punta
+    const head = await commitNoteVersion(context.db, null, { title, delta, variant }, author_id, now)
     const note = {
-        ...noteVersion,
-        note_version_id: versionResult.insertedId,
-        contributors: [{
-            user_id: author_id,
-            contribution_count: 1,
-            first_contribution: now,
-            last_contribution: now
-        }],
+        ...head,
+        author_id,
+        cloned_from_note_id: null,
         private: !!args.private,
         hide_title: !!args.hide_title,
         class_id: class_id || null,

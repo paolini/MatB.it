@@ -27,3 +27,16 @@ export function formatDuration(durationMs: number): string {
     
     return `${hours}:${remainingMinutes.toString().padStart(2, '0')}:${remainingSeconds.toString().padStart(2, '0')}`
 }
+type NamedUser = { _id?: unknown, name?: string | null } | null | undefined
+
+/**
+ * "by X" oppure "by X, modified by Y": X è l'autore originale (versione radice),
+ * Y chi ha scritto il contenuto attuale (versione corrente), se diverso.
+ */
+export function noteByline(note: { author?: NamedUser, original_author?: NamedUser, version_author?: NamedUser }): string {
+    const original = note.original_author ?? note.author
+    const modifier = note.version_author
+    let s = `by ${original?.name ?? '?'}`
+    if (modifier && original && String(modifier._id) !== String(original._id)) s += `, modified by ${modifier.name}`
+    return s
+}

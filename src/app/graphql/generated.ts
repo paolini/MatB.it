@@ -273,15 +273,23 @@ export type Note = {
   author_id: Scalars['ObjectId']['output'];
   class: Maybe<Class>;
   class_id: Maybe<Scalars['ObjectId']['output']>;
+  /** Nota da cui questa è stata clonata */
+  cloned_from_note_id: Maybe<Scalars['ObjectId']['output']>;
   created_on: Scalars['Timestamp']['output'];
   delta: Maybe<Scalars['JSON']['output']>;
   hide_title: Scalars['Boolean']['output'];
   note_version_id: Scalars['ObjectId']['output'];
+  original_author: Maybe<User>;
+  /** Autore della versione radice: chi ha scritto la nota per primo */
+  original_author_id: Maybe<Scalars['ObjectId']['output']>;
   private: Scalars['Boolean']['output'];
   tests: Maybe<Array<Test>>;
   title: Scalars['String']['output'];
   updated_on: Scalars['Timestamp']['output'];
   variant: Maybe<Scalars['String']['output']>;
+  version_author: Maybe<User>;
+  /** Autore della versione corrente: chi ha scritto il contenuto attuale */
+  version_author_id: Maybe<Scalars['ObjectId']['output']>;
 };
 
 export type NoteVersion = {
@@ -290,6 +298,7 @@ export type NoteVersion = {
   author_id: Scalars['ObjectId']['output'];
   created_on: Scalars['Timestamp']['output'];
   message: Maybe<Scalars['String']['output']>;
+  original_author_id: Maybe<Scalars['ObjectId']['output']>;
   parent_version_id: Maybe<Scalars['ObjectId']['output']>;
   second_parent_version_id: Maybe<Scalars['ObjectId']['output']>;
   title: Scalars['String']['output'];
@@ -654,15 +663,20 @@ export type NoteResolvers<ContextType = Context, ParentType extends ResolversPar
   author_id: Resolver<ResolversTypes['ObjectId'], ParentType, ContextType>;
   class: Resolver<Maybe<ResolversTypes['Class']>, ParentType, ContextType>;
   class_id: Resolver<Maybe<ResolversTypes['ObjectId']>, ParentType, ContextType>;
+  cloned_from_note_id: Resolver<Maybe<ResolversTypes['ObjectId']>, ParentType, ContextType>;
   created_on: Resolver<ResolversTypes['Timestamp'], ParentType, ContextType>;
   delta: Resolver<Maybe<ResolversTypes['JSON']>, ParentType, ContextType>;
   hide_title: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
   note_version_id: Resolver<ResolversTypes['ObjectId'], ParentType, ContextType>;
+  original_author: Resolver<Maybe<ResolversTypes['User']>, ParentType, ContextType>;
+  original_author_id: Resolver<Maybe<ResolversTypes['ObjectId']>, ParentType, ContextType>;
   private: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
   tests: Resolver<Maybe<Array<ResolversTypes['Test']>>, ParentType, ContextType>;
   title: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   updated_on: Resolver<ResolversTypes['Timestamp'], ParentType, ContextType>;
   variant: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  version_author: Resolver<Maybe<ResolversTypes['User']>, ParentType, ContextType>;
+  version_author_id: Resolver<Maybe<ResolversTypes['ObjectId']>, ParentType, ContextType>;
 }>;
 
 export type NoteVersionResolvers<ContextType = Context, ParentType extends ResolversParentTypes['NoteVersion'] = ResolversParentTypes['NoteVersion']> = ResolversObject<{
@@ -670,6 +684,7 @@ export type NoteVersionResolvers<ContextType = Context, ParentType extends Resol
   author_id: Resolver<ResolversTypes['ObjectId'], ParentType, ContextType>;
   created_on: Resolver<ResolversTypes['Timestamp'], ParentType, ContextType>;
   message: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  original_author_id: Resolver<Maybe<ResolversTypes['ObjectId']>, ParentType, ContextType>;
   parent_version_id: Resolver<Maybe<ResolversTypes['ObjectId']>, ParentType, ContextType>;
   second_parent_version_id: Resolver<Maybe<ResolversTypes['ObjectId']>, ParentType, ContextType>;
   title: Resolver<ResolversTypes['String'], ParentType, ContextType>;

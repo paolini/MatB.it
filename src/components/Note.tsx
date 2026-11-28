@@ -13,6 +13,7 @@ import NoteForm from '@/components/NoteForm'
 import ShareModal from '@/components/ShareModal'
 import { ObjectId } from 'bson';
 import NoteVersionTree from './NoteVersionTree';
+import { noteByline } from '@/lib/utils';
 import { parseJsonBody } from '@apollo/client/link/http/parseAndCheckHttpResponse';
 
 const ProfileQuery = gql`
@@ -38,6 +39,14 @@ const NoteQuery = gql`
             delta
             variant
             author {
+                _id
+                name
+            }
+            original_author {
+                _id
+                name
+            }
+            version_author {
                 _id
                 name
             }
@@ -84,6 +93,11 @@ function emptyNote(profile: Profile): Note {
             image: profile.image
         },
         author_id: profile._id,
+        original_author_id: null,
+        original_author: null,
+        version_author_id: null,
+        version_author: null,
+        cloned_from_note_id: null,
         note_version_id: new ObjectId('000000000000000000000000'),
     }
 }
@@ -320,7 +334,7 @@ function NoteFooter({note}: {
     return <div>
         { note.author &&
             <p className="text-gray-500">
-                By {note.author.name}
+                {noteByline(note)}
                 {note.private && <span> (privata)</span>}
             </p>
         }

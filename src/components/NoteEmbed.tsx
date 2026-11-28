@@ -18,6 +18,8 @@ const NOTE_QUERY = gql`
       delta
       variant
       author { name }
+      original_author { _id name }
+      version_author { _id name }
       created_on
       updated_on
       private
@@ -88,7 +90,9 @@ function EmbedInfo({note}: {
     {showInfo && (
       <div className="note-info-popup">
         <div><a href={`/note/${note._id}/`}><strong>{variantLabel}:</strong> {note.title}</a></div>
-        <div><strong>Autore:</strong> {note.author?.name || 'N/A'}</div>
+        <div><strong>Autore:</strong> {(note.original_author ?? note.author)?.name || 'N/A'}</div>
+        {note.version_author && note.original_author && note.version_author._id !== note.original_author._id &&
+          <div><strong>Modificata da:</strong> {note.version_author.name}</div>}
         <div><strong>Creata:</strong> {createdDate}</div>
         <div><strong>Ultima modifica:</strong> {updatedDate}{privacyText}</div>
       </div>

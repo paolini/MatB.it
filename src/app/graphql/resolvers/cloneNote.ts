@@ -1,6 +1,6 @@
 import { ObjectId } from 'mongodb'
 import { Context } from '../types'
-import { getNotesCollection } from '@/lib/models'
+import { getNotesCollection, getNoteVersionsCollection, commitNoteVersion, headFields, sameNoteContent, NoteVersion } from '@/lib/models'
 import { QuillDelta, DeltaOperation } from '@/lib/myquill/document'
 
 /**
@@ -103,21 +103,29 @@ const cloneNote = async function (
 
         // 6. Salvataggio del nuovo documento Nota
         const now = new Date()
-        const contributors = Array.isArray(originalNote.contributors) ? [...originalNote.contributors] : []
 
         // Si appone "(copia)" soltanto sul titolo della nota principale invocata dall'utente
         const isRootNote = noteIdStr === rootNoteIdStr
         const title = isRootNote ? `${originalNote.title} (copia)` : originalNote.title
 
+        // Il clone è un nuovo branch: se il contenuto è identico punta alla
+        // stessa versione della sorgente. Se è cambiato (titolo "(copia)",
+        // riferimenti alle sotto-note clonate) crea una versione figlia; la
+        // modifica è meccanica, quindi l'autore resta quello della sorgente.
+        const content = { title, delta: updatedDelta, variant: originalNote.variant || 'default' }
+        const sourceVersion = await getNoteVersionsCollection(context.db)
+            .findOne({ _id: originalNote.note_version_id }) as NoteVersion | null
+        const head = sourceVersion && sameNoteContent(content, sourceVersion)
+            ? headFields(sourceVersion)
+            : await commitNoteVersion(context.db, sourceVersion, content,
+                sourceVersion?.author_id ?? originalNote.author_id, now, 'clone')
+
         const newNote = {
             _id: newNoteId,
-            title,
+            ...head,
             hide_title: originalNote.hide_title,
-            delta: updatedDelta,
-            variant: originalNote.variant,
             author_id: user._id,
-            note_version_id: originalNote.note_version_id,
-            contributors,
+            cloned_from_note_id: originalNote._id,
             private: originalNote.private,
             class_id: originalNote.class_id ?? null,
             created_on: now

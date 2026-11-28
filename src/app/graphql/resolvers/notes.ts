@@ -1,6 +1,6 @@
 import { ObjectId } from 'mongodb'
 import { Context } from '../types'
-import { getNotesCollection } from '@/lib/models'
+import { getNotesCollection, NOTE_AUTHORS_PIPELINE } from '@/lib/models'
 import { QueryNotesArgs } from '../generated'
 
 export const NOTES_LOOKUP_PIPELINE = [
@@ -16,23 +16,7 @@ export const NOTES_LOOKUP_PIPELINE = [
     // da array a oggetto singolo
     $unwind: '$author'
   },
-  {
-    // Aggiungiamo updated_on basato sulla versione corrente
-    $lookup: {
-      from: 'note_versions',
-      localField: 'note_version_id',
-      foreignField: '_id',
-      as: 'version'
-    }
-  },
-  {
-    $unwind: '$version'
-  },
-  {
-    $addFields: {
-      updated_on: '$version.created_on' // L'ultima modifica è quando è stata creata l'ultima versione
-    }
-  },
+  ...NOTE_AUTHORS_PIPELINE,
   {
     $lookup: {
       from: 'classes',
@@ -130,19 +114,17 @@ export default async function notes(_parent: unknown, args: QueryNotesArgs, cont
         pipeline.push({ $match: additionalMatch })
     }
     
-    // Aggiungi le operazioni per i lookup PRIMA dell'ordinamento e paginazione
-    pipeline.push(...NOTES_LOOKUP_PIPELINE)
-    
-    // Ordinamento finale (dopo aver calcolato updated_on)
+    // Ordinamento e paginazione: updated_on è denormalizzato nella nota,
+    // quindi i lookup si fanno solo sulle note della pagina
     pipeline.push({ $sort: { updated_on: -1 } })
-    
-    // Paginazione
     if (args.skip) {
         pipeline.push({ $skip: args.skip })
     }
     if (args.limit) {
         pipeline.push({ $limit: args.limit })
     }
+
+    pipeline.push(...NOTES_LOOKUP_PIPELINE)
     
     const notes = await getNotesCollection(context.db)
         .aggregate<any>(pipeline)

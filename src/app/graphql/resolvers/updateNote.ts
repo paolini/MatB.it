@@ -1,7 +1,7 @@
 import { ObjectId } from 'mongodb'
 
 import { Context } from '../types'
-import { getNotesCollection, NOTE_PIPELINE, getClassesCollection } from '@/lib/models'
+import { getNotesCollection, getNoteVersionsCollection, NOTE_PIPELINE, getClassesCollection, commitNoteVersion, sameNoteContent, NoteContent, NoteVersion } from '@/lib/models'
 import { QuillDelta, DeltaOperation } from '@/lib/myquill/document'
 
 /**
@@ -72,11 +72,17 @@ const updateNote = async function (
     if (!note.author_id.equals(new ObjectId(context.user._id))) throw new Error('Not authorized')
     
     const update: any = {}
-    if (typeof title === 'string') update.title = title
     if (typeof hide_title === 'boolean') update.hide_title = hide_title
-    if (delta) update.delta = delta as QuillDelta
     if (typeof isPrivate === 'boolean') update.private = isPrivate
-    if (typeof variant === 'string') update.variant = variant
+
+    // Il contenuto (title, delta, variant) vive nelle versioni:
+    // se cambia si crea una nuova versione figlia di quella corrente.
+    const content: NoteContent = {
+        title: typeof title === 'string' ? title : note.title,
+        delta: delta ? delta as QuillDelta : note.delta,
+        variant: typeof variant === 'string' ? variant : (note.variant || 'default'),
+    }
+    const contentChanged = !sameNoteContent(content, note as NoteContent)
     
     // Salva la classe attuale prima dell'aggiornamento per il confronto condizionale
     const oldClassIdStr = note.class_id ? note.class_id.toString() : null
@@ -108,33 +114,13 @@ const updateNote = async function (
         }
     }
     
-    if (Object.keys(update).length === 0) throw new Error('No fields to update')
-    
-    // Aggiorna i contributors
-    const now = new Date()
-    const userId = new ObjectId(context.user._id)
-    let contributors = Array.isArray(note.contributors) ? [...note.contributors] : []
-    let found = false
-    contributors = contributors.map(c => {
-        if (c.user_id.equals(userId)) {
-            found = true
-            return {
-                ...c,
-                contribution_count: (c.contribution_count || 0) + 1,
-                last_contribution: now
-            }
-        }
-        return c
-    })
-    if (!found) {
-        contributors.push({
-            user_id: userId,
-            contribution_count: 1,
-            first_contribution: now,
-            last_contribution: now
-        })
+    if (contentChanged) {
+        const parent = await getNoteVersionsCollection(context.db).findOne({ _id: note.note_version_id }) as NoteVersion | null
+        Object.assign(update, await commitNoteVersion(
+            context.db, parent, content, new ObjectId(context.user._id)))
     }
-    update.contributors = contributors
+
+    if (Object.keys(update).length === 0) throw new Error('No fields to update')
 
     await collection.updateOne({ _id: new ObjectId(_id) }, { $set: update })
     

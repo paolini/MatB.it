@@ -41,20 +41,23 @@ export const VARIANT_NAMES: Record<string, string> = {
     "question": "Domanda"
 }
 
+// Modello "git": la nota è un branch che punta a una NoteVersion (il commit).
+// Il contenuto vive nelle versioni; i campi marcati "copia di HEAD" sono una
+// copia denormalizzata della versione puntata da note_version_id, utile per
+// ricerche e query senza leggere la versione. Vanno scritti solo tramite
+// headFields / commitNoteVersion.
 export type MongoNote = {
     _id: ObjectId
-    title: string               // Title dell'ultima versione (HEAD)
+    title: string               // copia di HEAD.title
     hide_title: boolean         // Non mostrare il titolo quando si visualizza la nota
-    delta: QuillDelta           // Contenuto dell'ultima versione (HEAD) in formato Quill Delta
-    variant?: string            // Tipo di contenuto dell'ultima versione (HEAD)
+    delta: QuillDelta           // copia di HEAD.delta
+    variant?: string            // copia di HEAD.variant
     author_id: ObjectId         // Chi controlla questo branch (può spostare il tip)
     note_version_id: ObjectId   // Punta alla versione corrente (HEAD)
-    contributors: {             // Lista denormalizzata dei contributori
-        user_id: ObjectId
-        contribution_count: number
-        first_contribution: Date
-        last_contribution: Date
-    }[]
+    version_author_id: ObjectId   // copia di HEAD.author_id: chi ha scritto il contenuto attuale
+    original_author_id: ObjectId  // copia di HEAD.original_author_id
+    updated_on: Date              // copia di HEAD.created_on
+    cloned_from_note_id?: ObjectId|null  // Nota da cui è stata clonata (null se creata da zero)
     private: boolean            // Solo l'autore può vederla
     class_id: ObjectId|null         // ✨ NUOVO: appartenenza alla classe
     created_on: Date
@@ -67,10 +70,61 @@ export type NoteVersion = {
     delta: QuillDelta            // Contenuto in formato Quill Delta
     variant: string            // Tipo di contenuto opzionale (es: teorema, dimostrazione, esercizio, etc.)
     author_id: ObjectId         // Chi ha creato questa versione
+    original_author_id: ObjectId // Autore della versione radice (ereditato dal parent)
     parent_version_id?: ObjectId          // Primo parent (catena principale)
     second_parent_version_id?: ObjectId   // Secondo parent (per merge)
     created_on: Date
     message?: string            // Messaggio di commit
+}
+
+export type NoteContent = Pick<NoteVersion, 'title' | 'delta' | 'variant'>
+
+export function sameNoteContent(a: NoteContent, b: NoteContent): boolean {
+    return (a.title || '') === (b.title || '')
+        && (a.variant || 'default') === (b.variant || 'default')
+        && JSON.stringify(a.delta ?? null) === JSON.stringify(b.delta ?? null)
+}
+
+export type NoteHeadFields = Pick<MongoNote,
+    'note_version_id' | 'title' | 'delta' | 'variant' | 'version_author_id' | 'original_author_id' | 'updated_on'>
+
+/** I campi da scrivere sulla nota per farla puntare alla versione data. */
+export function headFields(version: NoteVersion): NoteHeadFields {
+    return {
+        note_version_id: version._id,
+        title: version.title,
+        delta: version.delta,
+        variant: version.variant,
+        version_author_id: version.author_id,
+        original_author_id: version.original_author_id ?? version.author_id,
+        updated_on: version.created_on,
+    }
+}
+
+/**
+ * Crea una nuova versione figlia di parent (o una radice se parent è null) e
+ * restituisce i campi da scrivere sulla nota (vedi headFields).
+ */
+export async function commitNoteVersion(
+    db: Db,
+    parent: NoteVersion | null,
+    content: NoteContent,
+    author_id: ObjectId,
+    now: Date = new Date(),
+    message?: string,
+): Promise<NoteHeadFields> {
+    const version: NoteVersionInsert = {
+        title: content.title,
+        delta: content.delta,
+        variant: content.variant,
+        author_id,
+        original_author_id: parent ? (parent.original_author_id ?? parent.author_id) : author_id,
+        created_on: now,
+        ...(parent ? { parent_version_id: parent._id } : {}),
+        ...(message ? { message } : {}),
+    }
+    const result = await getNoteVersionsCollection(db).insertOne(version)
+    return headFields({ ...version, _id: result.insertedId })
 }
 
 // Tipi per inserimenti (senza _id che viene generato da MongoDB)
@@ -339,6 +393,20 @@ export const TEST_PIPELINE = [
   }
 ]
 
+// Carica gli utenti a cui la nota fa riferimento: original_author (autore
+// della versione radice) e version_author (chi ha scritto il contenuto attuale).
+export const NOTE_AUTHORS_PIPELINE = [
+  {
+    $lookup: { from: 'users', localField: 'original_author_id', foreignField: '_id', as: 'original_author' }
+  }, {
+    $unwind: { path: '$original_author', preserveNullAndEmptyArrays: true }
+  }, {
+    $lookup: { from: 'users', localField: 'version_author_id', foreignField: '_id', as: 'version_author' }
+  }, {
+    $unwind: { path: '$version_author', preserveNullAndEmptyArrays: true }
+  },
+]
+
 export const NOTE_PIPELINE = [
   {
     $lookup: {
@@ -351,21 +419,7 @@ export const NOTE_PIPELINE = [
     // da array a oggetto singolo, se l'autore non esiste, sarà null
     $unwind: { path: '$author', preserveNullAndEmptyArrays: true }
   },
-  {
-    // Aggiungiamo updated_on basato sulla versione corrente
-    $lookup: {
-      from: 'note_versions',
-      localField: 'note_version_id',
-      foreignField: '_id',
-      as: 'version'
-    }
-  }, {
-    $unwind: '$version'
-  }, {
-    $addFields: {
-      updated_on: '$version.created_on' // L'ultima modifica è quando è stata creata l'ultima versione
-    }
-  },
+  ...NOTE_AUTHORS_PIPELINE,
   // ✨ NUOVO: Aggiungi informazioni sulla classe
   {
     $lookup: {

@@ -9,7 +9,7 @@ import { ObjectId } from 'bson'
 import { Loading, Error } from "@/components/utils"
 import { Note, Profile } from "@/app/graphql/generated"
 import PlusButton from './PlusButton'
-import { myTimestamp } from "@/lib/utils"
+import { myTimestamp, noteByline } from "@/lib/utils"
 import { VARIANT_NAMES } from "@/lib/models"
 
 const notesQuery = gql`
@@ -22,6 +22,14 @@ const notesQuery = gql`
             updated_on
             author_id
             author {
+                name
+            }
+            original_author {
+                _id
+                name
+            }
+            version_author {
+                _id
                 name
             }
         }
@@ -235,7 +243,7 @@ function NoteItem({ note, profile }: { note: Note, profile: Profile }) {
                 {note.title}
             </h3>
             <p className="text-gray-500">
-                {note.author && <span>di {note.author.name}</span>}
+                {note.author && <span>{noteByline(note)}</span>}
                 {' '}creata il {myTimestamp(new Date(note.created_on))}
                 {' '}modificata il {myTimestamp(new Date(note.updated_on))}
             </p>
