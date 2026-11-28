@@ -164,8 +164,6 @@ type Query {
   accessTokens(resource_id: ObjectId!): [AccessToken!]!
   class(_id: ObjectId!): Class
   classes: [Class!]!
-  noteVersion(_id: ObjectId!): NoteVersion
-  parentVersions(_id: ObjectId!): [NoteVersion!]!
   """Versione corrente e antenati della nota, dalla più recente"""
   noteHistory(_id: ObjectId!): [NoteVersion!]!
 }

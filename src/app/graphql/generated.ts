@@ -324,9 +324,7 @@ export type Query = {
   noteBacklinks: Array<Note>;
   /** Versione corrente e antenati della nota, dalla più recente */
   noteHistory: Array<NoteVersion>;
-  noteVersion: Maybe<NoteVersion>;
   notes: Array<Note>;
-  parentVersions: Array<NoteVersion>;
   profile: Maybe<Profile>;
   submission: Maybe<Submission>;
   test: Maybe<Test>;
@@ -364,11 +362,6 @@ export type QueryNoteHistoryArgs = {
 };
 
 
-export type QueryNoteVersionArgs = {
-  _id: Scalars['ObjectId']['input'];
-};
-
-
 export type QueryNotesArgs = {
   class_id: InputMaybe<Scalars['ObjectId']['input']>;
   limit: InputMaybe<Scalars['Int']['input']>;
@@ -377,11 +370,6 @@ export type QueryNotesArgs = {
   skip: InputMaybe<Scalars['Int']['input']>;
   title: InputMaybe<Scalars['String']['input']>;
   variant: InputMaybe<Scalars['String']['input']>;
-};
-
-
-export type QueryParentVersionsArgs = {
-  _id: Scalars['ObjectId']['input'];
 };
 
 
@@ -719,9 +707,7 @@ export type QueryResolvers<ContextType = Context, ParentType extends ResolversPa
   note: Resolver<Maybe<ResolversTypes['Note']>, ParentType, ContextType, RequireFields<QueryNoteArgs, '_id'>>;
   noteBacklinks: Resolver<Array<ResolversTypes['Note']>, ParentType, ContextType, RequireFields<QueryNoteBacklinksArgs, '_id'>>;
   noteHistory: Resolver<Array<ResolversTypes['NoteVersion']>, ParentType, ContextType, RequireFields<QueryNoteHistoryArgs, '_id'>>;
-  noteVersion: Resolver<Maybe<ResolversTypes['NoteVersion']>, ParentType, ContextType, RequireFields<QueryNoteVersionArgs, '_id'>>;
   notes: Resolver<Array<ResolversTypes['Note']>, ParentType, ContextType, QueryNotesArgs>;
-  parentVersions: Resolver<Array<ResolversTypes['NoteVersion']>, ParentType, ContextType, RequireFields<QueryParentVersionsArgs, '_id'>>;
   profile: Resolver<Maybe<ResolversTypes['Profile']>, ParentType, ContextType>;
   submission: Resolver<Maybe<ResolversTypes['Submission']>, ParentType, ContextType, RequireFields<QuerySubmissionArgs, '_id'>>;
   test: Resolver<Maybe<ResolversTypes['Test']>, ParentType, ContextType, RequireFields<QueryTestArgs, '_id'>>;
