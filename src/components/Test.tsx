@@ -4,6 +4,7 @@ import { useSearchParams, useRouter, usePathname } from 'next/navigation'
 
 import { Test, Profile } from '@/app/graphql/generated'
 import { Loading, Error, CANCEL_BUTTON_CLASS, DELETE_BUTTON_CLASS, SAVE_BUTTON_CLASS } from '@/components/utils'
+import { classLabel } from '@/lib/utils'
 import { useEffect, useState, useMemo } from 'react'
 import TestInfoTab from './TestInfoTab'
 import TestScoresTab from './TestScoresTab'
@@ -34,6 +35,7 @@ const TestQuery = gql`
             class {
                 _id
                 name
+                academic_year
                 teachers {
                     _id
                 }
@@ -161,7 +163,7 @@ function ViewTest({test, profile, accessToken}: {
     return <div className="matbit-test">
         { test.class && <h2>
             <a href={`/class/${test.class._id}`}>
-                {test.class.name}
+                {classLabel(test.class)}
             </a>
         </h2>}
         <h1>
@@ -203,6 +205,7 @@ const ClassesQuery = gql`
     classes {
       _id
       name
+      academic_year
         owner_id
         teachers {
           _id
@@ -291,7 +294,7 @@ function EditTest({test, profile}: {
                         const isTeacher = cls.teachers?.some((t: any) => t._id === profile?._id)
                         return (
                             <option key={cls._id} value={cls._id.toString()} disabled={!isOwner && !isTeacher}>
-                                {cls.name} {(!isOwner && !isTeacher) ? '(non autorizzato)' : ''}
+                                {classLabel(cls)} {(!isOwner && !isTeacher) ? '(non autorizzato)' : ''}
                             </option>
                         )
                     })}

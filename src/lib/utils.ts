@@ -40,3 +40,10 @@ export function noteByline(note: { author?: NamedUser, original_author?: NamedUs
     if (modifier && original && String(modifier._id) !== String(original._id)) s += `, modified by ${modifier.name}`
     return s
 }
+
+// Il nome di una classe non è univoco: va sempre mostrato insieme all'anno accademico.
+export function classLabel(cls: { name?: string | null, academic_year?: string | null } | null | undefined): string {
+    if (!cls) return ''
+    const name = cls.name || 'classe senza nome'
+    return cls.academic_year ? `${name} (${cls.academic_year})` : name
+}

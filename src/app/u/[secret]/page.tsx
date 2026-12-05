@@ -2,6 +2,7 @@
 import { use, useEffect, useState } from 'react';
 import { gql, useQuery, useMutation } from '@apollo/client';
 import { Error, Loading } from '@/components/utils';
+import { classLabel } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
 
 const ENROLL_WITH_CODE = gql`
@@ -71,7 +72,7 @@ function Enroll({ accessToken, profile }: { accessToken: any, profile: any }) {
       {accessToken.permission === 'teacher_enrollment' ? 'Iscriviti come docente' : 'Iscrizione'}
     </h2>
     <div className="mb-4">
-      <div className="text-lg font-semibold">{accessToken.class?.name || "classe senza nome"}</div>
+      <div className="text-lg font-semibold">{classLabel(accessToken.class)}</div>
       <div className="text-gray-600">Anno accademico: {accessToken.class?.academic_year || "non disponibile"}</div>
       <div className="text-gray-600">Descrizione: {accessToken.class?.description || "non disponibile"}</div>
     </div>

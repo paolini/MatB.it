@@ -13,7 +13,7 @@ import NoteForm from '@/components/NoteForm'
 import ShareModal from '@/components/ShareModal'
 import { ObjectId } from 'bson';
 import NoteVersionTree from './NoteVersionTree';
-import { noteByline } from '@/lib/utils';
+import { noteByline, classLabel } from '@/lib/utils';
 import { parseJsonBody } from '@apollo/client/link/http/parseAndCheckHttpResponse';
 
 const ProfileQuery = gql`
@@ -187,10 +187,10 @@ function NoteView({note, profile, backlinks}: {
                     <a
                         href={`/class/${(note as any).class._id}`}
                         className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-700 hover:bg-blue-200 transition-colors"
-                        title={`Classe: ${(note as any).class.name}`}
+                        title={`Classe: ${classLabel(note.class)}`}
                     >
                         <span>🎓</span>
-                        <span>{note.class.name}</span>
+                        <span>{classLabel(note.class)}</span>
                     </a>
                 )}
             </div>

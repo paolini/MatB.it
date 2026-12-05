@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react'
 import { ClassEnrollmentCodes } from './ClassEnrollmentCodes'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Error } from './utils'
-import { myTimestamp } from '@/lib/utils'
+import { myTimestamp, classLabel } from '@/lib/utils'
 import Link from 'next/link'
 import Notes from './Notes'
 
@@ -186,7 +186,7 @@ export function Class({ classId, currentUserId }: ClassProps) {
     <div className="max-w-4xl">
       <div className="mb-6">
         <div className="flex items-center gap-3 mb-2">
-          <h1 className="text-3xl font-bold">{classData.name}</h1>
+          <h1 className="text-3xl font-bold">{classLabel(classData)}</h1>
           {isOwner && (
             <Link
               href={`/class/${classId}/edit`}
@@ -207,12 +207,6 @@ export function Class({ classId, currentUserId }: ClassProps) {
         {classData.description && (
           <p className="text-gray-600 mb-2">{classData.description}</p>
         )}
-        
-        <div className="flex gap-4 text-sm text-gray-500">
-          {classData.academic_year && (
-            <span>Anno Accademico: {classData.academic_year}</span>
-          )}
-        </div>
       </div>
 
       {/* Tabs */}

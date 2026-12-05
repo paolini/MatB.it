@@ -5,7 +5,7 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { Profile, Submission } from '@/app/graphql/generated'
 import { Loading, Error, EDIT_BUTTON_CLASS, DELETE_BUTTON_CLASS } from '@/components/utils'
 import DocumentElement, { DocumentContext, ContextAnswer, OrdinalContextProvider } from './DocumentElement'
-import { myTimestamp } from '@/lib/utils'
+import { myTimestamp, classLabel } from '@/lib/utils'
 import { useRouter } from 'next/navigation'
 
 const SubmissionQuery = gql`
@@ -23,6 +23,7 @@ const SubmissionQuery = gql`
                 class {
                     _id
                     name
+                    academic_year
                 }
             }
             author {
@@ -158,7 +159,7 @@ function SubmissionElement({submission, profile}: {
     return <OrdinalContextProvider>
         { submission.test.class && <h2>
             <a href={`/class/${submission.test.class._id}`}>
-                {submission.test.class.name}
+                {classLabel(submission.test.class)}
             </a>
         </h2>}        
         <h1>{submission.test.title || `submission ${submission._id}`}</h1>

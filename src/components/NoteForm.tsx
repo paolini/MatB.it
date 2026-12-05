@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 
 import { Note } from '@/app/graphql/generated'
 import { VARIANT_NAMES } from '@/lib/models'
+import { classLabel } from '@/lib/utils'
 import { ObjectId } from 'bson'
 
 const MyQuill = dynamic(() => import('@/lib/myquill/MyQuill'), { ssr: false });
@@ -22,7 +23,7 @@ mutation UpdateNote($_id: ObjectId!, $title: String, $hide_title: Boolean, $delt
     updated_on
     author { _id name }
     class_id
-    class { _id name }
+    class { _id name academic_year }
   }
 }`
 const NewNoteMutation = gql`
@@ -34,6 +35,7 @@ query Classes {
   classes {
     _id
     name
+    academic_year
     owner_id
     teachers { _id }
   }
@@ -138,7 +140,7 @@ export default function NoteForm({ note, isNew }: {
             const isTeacher = c.teachers.some((t: any) => String(t._id) === String(authorId));
             return (
               <option key={c._id} value={c._id} disabled={!(isOwner || isTeacher)}>
-                {c.name}
+                {classLabel(c)}
                 {!(isOwner || isTeacher) ? ' (non abilitato)' : ''}
               </option>
             );

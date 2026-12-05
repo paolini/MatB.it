@@ -1,6 +1,7 @@
 import { gql, useQuery } from '@apollo/client'
 import Link from 'next/link'
 import PlusButton from './PlusButton'
+import { classLabel } from '@/lib/utils'
 
 // Componente Badge semplice
 const Badge = ({ children, variant = 'default' }: { children: React.ReactNode, variant?: 'default' | 'secondary' }) => (
@@ -107,7 +108,7 @@ export function Classes({ currentUserId }: ClassesProps) {
               <div className="flex items-start justify-between mb-3">
                 <div className="flex items-center gap-2">
                   <span className="text-xl">{getRoleIcon(classData)}</span>
-                  <h3 className="font-semibold text-lg">{classData.name}</h3>
+                  <h3 className="font-semibold text-lg">{classLabel(classData)}</h3>
                 </div>
                 {!classData.active && (
                   <Badge variant="secondary">Archiviata</Badge>
@@ -119,14 +120,6 @@ export function Classes({ currentUserId }: ClassesProps) {
                   {classData.description}
                 </p>
               )}
-
-              <div className="space-y-2 mb-4">
-                {classData.academic_year && (
-                  <div className="text-sm text-gray-500">
-                    A.A. {classData.academic_year}
-                  </div>
-                )}
-              </div>
 
               <div className="flex items-center justify-between text-sm text-gray-500">
                 <span>{getRoleText(classData)}</span>
