@@ -56,5 +56,13 @@
     "mongodb-memory-server": "^12.1.0",
     "tailwindcss": "^4",
     "ts-jest": "^29.4.4"
+  },
+  "overrides": {
+    "glob@10": {
+      "minimatch": "^11.0.22"
+    },
+    "graphql-config": {
+      "minimatch": "^11.0.22"
+    }
   }
 }
