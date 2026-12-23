@@ -254,10 +254,11 @@ module.exports = {
     })
 
     if (toInsert.length) await db.collection('note_versions').insertMany(toInsert)
-    await db.collection('note_versions').bulkWrite(versionUpdates.map(u => ({
+    // bulkWrite rifiuta un elenco vuoto (database senza note)
+    if (versionUpdates.length) await db.collection('note_versions').bulkWrite(versionUpdates.map(u => ({
       updateOne: { filter: { _id: u._id }, update: { $set: { original_author_id: u.original_author_id } } },
     })))
-    await db.collection('notes').bulkWrite(noteUpdates.map(u => ({
+    if (noteUpdates.length) await db.collection('notes').bulkWrite(noteUpdates.map(u => ({
       updateOne: { filter: { _id: u._id }, update: { $set: u.set, $unset: { contributors: '' } } },
     })))
     await db.collection('notes').createIndex({ updated_on: -1 })
@@ -267,7 +268,7 @@ module.exports = {
   async down(db) {
     const backup = await db.collection(BACKUP).findOne({ _id: 'state' })
     if (!backup) throw new Error(`backup ${BACKUP} non trovato`)
-    await db.collection('notes').bulkWrite(backup.notes.map(n => ({
+    if (backup.notes.length) await db.collection('notes').bulkWrite(backup.notes.map(n => ({
       updateOne: {
         filter: { _id: n._id },
         update: {
