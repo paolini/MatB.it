@@ -1,3 +1,4 @@
+import os from 'os';
 import { MongoClient } from 'mongodb';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import {
@@ -15,7 +16,8 @@ import {
 
 export async function setupTestDb() {
   const mongoServer = await MongoMemoryServer.create();
-  const client = await MongoClient.connect(mongoServer.getUri(), {});
+  // Il driver carica 'os' con un import() dinamico, che Jest non supporta.
+  const client = await MongoClient.connect(mongoServer.getUri(), { runtimeAdapters: { os } });
   const db = client.db();
   return { mongoServer, client, db };
 }
